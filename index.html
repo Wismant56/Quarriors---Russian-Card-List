@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quarriors — существа</title>
+<link rel="stylesheet" href="styles/style.css">
+ 
+<style>
+    /* Обёртка на всю ширину (body у вас flex, поэтому width: 100%) */
+    main {
+        width: 100%;
+        padding: 2vw;
+        box-sizing: border-box;
+    }
+ 
+    /* Контейнер для карточек. Не <div>, чтобы не ловить правило div { border: 2vw ... } */
+    .cards {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        align-items: flex-start;
+        --gap: 12px;
+        gap: var(--gap);
+    }
+ 
+    /* Ширина карточек с учётом отступов: 2 в ряд на узком экране, 3 на широком */
+    .cards .card {
+        width: calc((100% - var(--gap)) / 2);
+    }
+ 
+    @media (min-width: 900px) {
+        .cards .card {
+            width: calc((100% - 2 * var(--gap)) / 3);
+        }
+    }
+ 
+    h2.section-title {
+        margin: 0 0 1vw;
+        font-size: 28px;
+        letter-spacing: 0.05em;
+    }
+ 
+    /* IN GAME */
+    #in-game {
+        margin-bottom: 24px;
+        padding-bottom: 12px;
+        border-bottom: 3px dashed #eec08c;
+    }
+ 
+    .in-game-bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 1vw;
+    }
+ 
+    .in-game-bar .section-title {
+        margin: 0;
+    }
+ 
+    #reset-btn {
+        cursor: pointer;
+        padding: 8px 16px;
+        font-family: 'quarriors_1', 'quarriors_2', sans-serif;
+        font-size: 20px;
+        letter-spacing: 0.04em;
+        background-color: #8A0426;
+        color: whitesmoke;
+        border: 0;
+        border-radius: 8px;
+    }
+ 
+    #in-game-empty {
+        margin: 0 0 8px;
+        font-size: 20px;
+        opacity: 0.6;
+    }
+ 
+    /* Раскрывающиеся существа */
+    details.creature {
+        margin-bottom: 10px;
+    }
+ 
+    details.creature > summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 10px 16px;
+        font-size: 26px;
+        letter-spacing: 0.04em;
+        background-color: black;
+        color: whitesmoke;
+        border-radius: 10px;
+        user-select: none;
+    }
+ 
+    details.creature > summary::-webkit-details-marker {
+        display: none;
+    }
+ 
+    details.creature > summary::before {
+        content: "▶";
+        display: inline-block;
+        margin-right: 12px;
+        font-size: 0.7em;
+        transition: transform 0.2s;
+    }
+ 
+    details.creature[open] > summary::before {
+        transform: rotate(90deg);
+    }
+ 
+    details.creature > summary small {
+        font-size: 0.7em;
+        opacity: 0.7;
+    }
+ 
+    details.creature > .cards {
+        padding-top: 10px;
+    }
+ 
+    .card button {
+        cursor: pointer;
+    }
+ 
+    /* Текст карточек: небольшие отступы + автоподбор размера (см. fitCard в скрипте) */
+    .card p {
+        padding: 1cqw 1.5cqw;
+        overflow-wrap: anywhere;
+    }
+ 
+    .card h3 {
+        white-space: nowrap;
+    }
+ 
+    /* Заголовок списка + Hide all */
+    .list-bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin: 16px 0;
+    }
+ 
+    .list-bar h1 {
+        margin: 0;
+    }
+ 
+    #hide-all-btn {
+        cursor: pointer;
+        padding: 8px 16px;
+        font-family: 'quarriors_1', 'quarriors_2', sans-serif;
+        font-size: 20px;
+        letter-spacing: 0.04em;
+        background-color: black;
+        color: whitesmoke;
+        border: 0;
+        border-radius: 8px;
+    }
+ 
+    /* Кнопка «наверх» */
+    #to-top {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: white;
+        color: black;
+        border: 0;
+        border-radius: 50%;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        z-index: 100;
+    }
+ 
+    #to-top.visible {
+        opacity: 0.9;
+        pointer-events: auto;
+    }
+</style>
+</head>
+ 
+<body>
+<main>
+ 
+    <!-- ====================
+         IN GAME
+    ==================== -->
+    <section id="in-game">
+        <header class="in-game-bar">
+            <h2 class="section-title">In game</h2>
+            <button id="reset-btn" type="button">Reset</button>
+        </header>
+        <p id="in-game-empty">Пока пусто — добавьте карточки кнопкой «Add in game»</p>
+        <section class="cards" id="in-game-cards"></section>
+    </section>
+ 
+    <header class="list-bar">
+        <h1>Creatures list</h1>
+        <button id="hide-all-btn" type="button">Hide all</button>
+    </header>
+ 
+    <!-- ====================
+         DEATHDEALER
+    ==================== -->
+    <details class="creature">
+        <summary>Deathdealer <small>— Торговец Смертью</small></summary>
+        <section class="cards">
+ 
+            <!-- БАЗОВЫЙ -->
+            <div class="card creatures DD">
+                <img src="textures/creatures/death-dealer.jpg">
+                <h3>Deathdealer <br> Торговец Смертью</h3>
+                <p>
+                    Когда Торговец участвует в подсчете славы, вы можете обменять его
+                    на один кубик из зоны сброса любого другого игрока
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- СИЛЬНЫЙ -->
+            <div class="card creatures DD">
+                <img src="textures/creatures/death-dealer.jpg">
+                <h3>Strong Deathdealer <br> Сильный Торговец Смертью</h3>
+                <p>
+                    Когда вы уничтожаете существо, немедленно посчитайте славу
+                    за Торговца (уберите его в зону сброса).
+                    При этом ваша общая сила атаки на этом ходу не уменьшается
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- МОГУЧИЙ -->
+            <div class="card creatures DD">
+                <img src="textures/creatures/death-dealer.jpg">
+                <h3>Mighty Deathdealer <br> Могучий Торговец Смертью</h3>
+                <p>
+                    Когда Торговец смерти уничтожает существо противника в первый раз,
+                    увеличьте силу вашей атаки против этого игрока на значение силы
+                    атаки Торговца. Эту способность можно использовать только один раз
+                    за атаку против каждого игрока. (Данное увеличение не суммируется,
+                    при каждой новой атаке на любого из игроков сила атаки начинается
+                    с вашего исходного значения)
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- ИСПОРЧЕННЫЙ -->
+            <div class="card creatures DD corrupted">
+                <img src="textures/creatures/death-dealer.jpg">
+                <h3>Corrupted Deathdealer <br> Испорченный Торговец Смертью</h3>
+                <p>
+                    Когда Торговец участвует в подсчете славы, вы можете обменять его
+                    на один кубик из зоны сброса любого другого игрока
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+        </section>
+    </details>
+ 
+ 
+    <!-- ====================
+         DEFENDER OF THE PALE
+    ==================== -->
+    <details class="creature">
+        <summary>Defender of the Pale <small>— Защитник границ</small></summary>
+        <section class="cards">
+ 
+            <!-- БАЗОВЫЙ -->
+            <div class="card creatures DOTP">
+                <img src="textures/creatures/DOTP.jpg">
+                <h3>Defender of the Pale <br> Защитник границ</h3>
+                <p>
+                    */** Когда Защитник участвует в подсчете славы, получите
+                    1 дополнительное очко славы за каждое иное существо,
+                    участвующее в подсчете на этом же ходу.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- СИЛЬНЫЙ -->
+            <div class="card creatures DOTP">
+                <img src="textures/creatures/DOTP.jpg">
+                <h3>Strong Defender of the Pale <br> Сильный Защитник границ</h3>
+                <p>
+                    * Когда Защитник участвует в подсчете славы, возьмите 1 кубик
+                    и прибавьте к вашему активному резерву. <br>
+                    ** Когда Защитник участвует в подсчете славы, возьмите 2 кубика
+                    и прибавьте к вашему активному резерву.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- МОГУЧИЙ -->
+            <div class="card creatures DOTP">
+                <img src="textures/creatures/DOTP.jpg">
+                <h3>Mighty Defender of the Pale <br> Могучий Защитник границ</h3>
+                <p>
+                    * Ваши противники должны потратить 1 дополнительное квиддити
+                    при вызове любого существа, пока Защитник находится
+                    в вашей зоне готовности. <br>
+                    ** Ваши противники должны потратить 2 дополнительных квиддити
+                    при вызове любого существа, пока Защитник находится
+                    в вашей зоне готовности.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- ИСПОРЧЕННЫЙ -->
+            <div class="card creatures DOTP corrupted">
+                <img src="textures/creatures/DOTP.jpg">
+                <h3>Corrupted Defender of the Pale <br> Испорченный Защитник границ</h3>
+                <p>
+                    Если вы получаете кубик Испорченной квиддити, пока Защитник
+                    находится в вашей зоне готовности, получите за него
+                    дополнительное очко славы. <br>
+                    */** Когда Защитник призывается, получите +1 квиддити
+                    за каждый кубик Испорченной квиддити в вашем активном
+                    и использованном запасе.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+        </section>
+    </details>
+ 
+ 
+    <!-- ====================
+         DEMONIC OVERLORD
+    ==================== -->
+    <details class="creature">
+        <summary>Demonic Overlord <small>— Демонический Лорд</small></summary>
+        <section class="cards">
+ 
+            <!-- БАЗОВЫЙ -->
+            <div class="card creatures DO corrupted">
+                <img src="textures/creatures/demonic-overlord.png">
+                <h3>Demonic Overlord <br> Демонический Лорд</h3>
+                <p>
+                    Во время подсчета очков, первым делом вы должны разыграть эффект Демонического Лорда.
+                    Когда Демонический Лорд приносит очки, все остальные существа во всех зонах готовности
+                    (включая ваших собственных), уничтожаются и очков не приносят, уберите Демонического Лорда из игры. <br>
+ 
+                    * Все ваши существа, уничтоженные в результате действия способности Демонического Лорда,
+                    перемещаются в ваш активный резерв.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- СИЛЬНЫЙ -->
+            <div class="card creatures DO corrupted">
+                <img src="textures/creatures/demonic-overlord.png">
+                <h3>Strong Demonic Overlord <br> Сильный Демонический Лорд</h3>
+                <p>
+                    Когда Демонический Лорд приносит очки, поверните все остальные Существа на 1 уровень вниз,
+                    если это возможно. На Существо, которое уже находится на самом низком уровне, этот эффект не
+                    распространяется.<br>
+ 
+                    * Пока Демонический Лорд находится в вашей зоне готовности , все остальные Существа приносят очки
+                    Славы равному количеству их текущему уровню, а не значению, указанному на карте.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- МОГУЧИЙ -->
+            <div class="card creatures DO corrupted">
+                <img src="textures/creatures/demonic-overlord.png">
+                <h3>Mighty Demonic Overlord <br> Могучий Демонический Лорд</h3>
+                <p>
+                    Когда Демонический Лорд приносит очки, вы можете убрать из игры по 1 кубику из стопки
+                    использованных кубиков каждого из ваших противников.<br>
+ 
+                    * Когда Демонический Лорд приносит очки, каждый противник также теряет 1 очко Славы.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- ИСПОРЧЕННЫЙ -->
+            <div class="card creatures DO corrupted">
+                <img src="textures/creatures/demonic-overlord.png">
+                <h3>Lesser Demonic Overlord <br> Младший Демонический Лорд</h3>
+                <p>
+                    При призыве Демонического Лорда вы можете передать 1 кубик из вашей использованной стопки
+                    кубиков противнику, у которого больше всего очков славы.<br>
+ 
+                    * Вы можете передать еще 1 кубик из вашей использованной стопки кубиков противнику, у
+                    которого больше всего очков славы. Кроме того, в этом ходу вы можете захватить 1
+                    дополнительный кубик Существа.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+        </section>
+    </details>
+ 
+ 
+    <!-- ====================
+         АДЕПТ
+    ==================== -->
+    <details class="creature">
+        <summary>Devotee of the Holy Query <small>— Адепт Священного Вопроса</small></summary>
+        <section class="cards">
+ 
+            <!-- БАЗОВЫЙ -->
+            <div class="card creatures DOTHQ">
+                <img src="textures/creatures/DOTHQ.png">
+                <h3>Devotee of the Holy Query <br> Адепт Священного Вопроса</h3>
+                <p>* Адепт получает +2 к защите</p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- СИЛЬНЫЙ -->
+            <div class="card creatures DOTHQ">
+                <img src="textures/creatures/DOTHQ.png">
+                <h3>Strong Devotee of the Holy Query <br> Сильный Адепт Священного Вопроса</h3>
+                <p>* Когда Адепт участвует в подсчете славы, вы можете бесплатно захватить 1 кубик заклинания
+                    стоимостью 1 или меньше. Положите его в ваш мешок.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- МОГУЧИЙ -->
+            <div class="card creatures DOTHQ">
+                <img src="textures/creatures/DOTHQ.png">
+                <h3>Mighty Devotee of the Holy Query <br> Могучий Адепт Священного Вопроса</h3>
+                <p>* Адепт получает +3 к защите. Когда он атакует, игнорируйте эффекты всех заклинаний заклинаний,
+                    присоединенных к существам противника. Не может быть целью для заклинаний противников.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- ИСПОРЧЕННЫЙ -->
+            <div class="card creatures DOTHQ corrupted">
+                <img src="textures/creatures/DOTHQ.png">
+                <h3>Corrupted Devotee of the Holy Query <br> Испорченный Адепт Священного Вопроса</h3>
+                <p>Когда Адепт приносит очки Славы, переместите все свои кубики из мешка в стопку использованных кубиков.
+                    Вы можете убрать один кубик из игры. Затем переложите все кубики из использованных обратно в мешок. <br>
+                    * Вы можете убрать еще один кубик, в дополнении тому что указано выше
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+        </section>
+    </details>
+ 
+ 
+    <!-- ====================
+         ПРИЗРАК
+    ==================== -->
+    <details class="creature">
+        <summary>Ghostly Spirit <small>— Призрак</small></summary>
+        <section class="cards">
+ 
+            <!-- БАЗОВЫЙ -->
+            <div class="card creatures GS">
+                <img src="textures/creatures/ghostly-spirit.png">
+                <h3>Ghostly Spirit <br> Призрак</h3>
+                <p>Когда Призрак уничтожен, вы можете удалить 1 базовый кубик сущности, чтобы бесплатно вернуть
+                    Призрака в вашу зону готовности.</p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- СИЛЬНЫЙ -->
+            <div class="card creatures GS">
+                <img src="textures/creatures/ghostly-spirit.png">
+                <h3>Strong Ghostly Spirit <br> Сильный Призрак</h3>
+                <p>Когда Призрак уничтожен, положите его в ваш активный резерв.</p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- МОГУЧИЙ -->
+            <div class="card creatures GS">
+                <img src="textures/creatures/ghostly-spirit.png">
+                <h3>Mighty Ghostly Spirit <br> Могучий Призрак</h3>
+                <p>Когда Призрак уничтожен, отложите его в сторону, пока вы не уничтожите какое-либо существо. После этого
+                    бросьте кубик Призрака Если выпало существо, бесплатно положите его в вашу зону готовности - в
+                    противном случае положите его в зону сброса
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- ИСПОРЧЕННЫЙ -->
+            <div class="card creatures GS corrupted">
+                <img src="textures/creatures/ghostly-spirit.png">
+                <h3>Corrupted Ghostly Spirit <br> Испорченный Призрак</h3>
+                <p>Призрак не получает урона от противников, которые в свой ход выбросили кубик Испорченной Сущности.
+                    Вы можете распределить урон по Призраку в пределах его значения защиты, однако он не будет уничтожен
+                    полученным уроном.
+                </p>
+                <button>Add in game</button>
+            </div>
+ 
+        </section>
+    </details>
+ 
+ 
+    <!-- ====================
+         ГНОМ ВАРВАР
+    ==================== -->
+    <details class="creature">
+        <summary>Gnome Barbarian <small>— Гном Варвар</small></summary>
+        <section class="cards">
+ 
+            <!-- БАЗОВЫЙ -->
+            <div class="card creatures DOTP">
+                <img src="textures/creatures/gnome-barbarian.png">
+                <h3>Gnome Barbarian <br> Гном Варвар</h3>
+                <p>Гном Варвар получает +2 к атаке и +2 к защите, если в вашей зоне готовности нет других существ. <br>
+                    * Гном Варвар имеет иммунитет</p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- СИЛЬНЫЙ -->
+            <div class="card creatures DOTP">
+                <img src="textures/creatures/gnome-barbarian.png">
+                <h3>Strong Gnome Barbarian <br> Сильный Гном Варвар</h3>
+                <p>Если Гном Варвар уничтожен атакой противника, в которой участвовало Существо 2 уровня или
+                    выше, добавьте Гнома Варвара в свой активный резерв<br>
+                    * Если Гном Варвар уничтожен атакой противника, уничтожьте Существо самого высокого уровня, участвующее
+                    в этой атаке (если таких существ несколько, выбор делает атакующий).</p>
+                <button>Add in game</button>
+            </div>
+ 
+            <!-- МОГУЧИЙ -->
+            <div class="card creatures DOTP">
+                <img src="textures/creatures/gnome-barbarian.png">
+                <h3>Mighty Gnome Barbarian <br> Могучий Гном Варвар</h3>
+                <p>Ни один игрок (включая вас, если вы разыграли его в текущем ходу) не может получить более 3 очков
+                    Славы за каждое Существо, которое он разыгрывает (в том числе с эффектом заклинаний)<br>
+                    * При вызове Гнома Варвара вы можете перебросить любое количество своих неиспользованных кубиков
+                    заклинаний, находящихся в вашей зоне готовности или активном запасе.</p>
+                <button>Add in game</button>
+            </div>
+ 
+        </section>
+    </details>
+ 
+ 
+    <!-- ====================
+         СЕРАФИМ
+    ==================== -->
+    <details class="creature">
+        <summary>Hevenly Seraph <small>— Небесный Серафим</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures GS">
+            <img src="textures/creatures/hevenly-seraph.png">
+            <h3>Heavenly Seraph <br> Небесный серафим</h3>
+            <p>Когда вы уничтожаете существо, немедленно посчитайте очки Славы за Небесного Серафима (переместите его
+                в зону сброса), если в вашей зоне готовности есть неиспользованные заклинания. <br>
+            * Небесный Серафим не имеет способностей</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures GS">
+            <img src="textures/creatures/hevenly-seraph.png">
+            <h3>Strong Heavenly Seraph <br> Сильный Небесный серафим</h3>
+            <p>Пока Небесный Серафим находится в вашей зоне готовности, другие игроки не могут уничтожать 
+                существ 2 или 3 уровня, а когда одно из ваших существ уничтожается (включая Небесного 
+                Серафима), вы получаете +1 Славу. <br>
+            * Небесный Серафим не имеет способностей</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures GS">
+            <img src="textures/creatures/hevenly-seraph.png">
+            <h3>Mighty Heavenly Seraph <br> Могучий Небесный серафим</h3>
+            <p>Если Небесный Серафим находится в вашей зоне готовности, когда у вас есть кубик существа, 
+                вы можете бесплатно захватить еще один кубик с Полей меньшей стоимости. <br>
+            * Когда призывается Небесный Серафим, вы получаете +1 Славу за каждое существо 3 уровня или 
+            выше, находящееся в зоне готовности любого противника.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+ 
+ 
+    <!-- ====================
+         ЛОРД КВАРИИ
+    ==================== -->
+    <details class="creature">
+        <summary>Lord of the Quarry <small>— Лорд Кварии</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures LOTQ">
+            <img src="textures/creatures/LOTQ.png">
+            <h3>Lord of the Quarry <br> Лорд Кварии</h3>
+            <p>Пока Лорд Кварии находится в вашей зоне готовности, все остальные ваши существа 1 уровня
+                в этой зоне получают +2 к атаке и +2 к защите. <br>
+            * В дополнение к указанному выше бонусу, все остальные ваши существа в этой зоне получают +2 
+            к атаке, +2 к защите и Иммунитет, пока Лорд Кварии находится в вашей зоне готовности, </p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures LOTQ">
+            <img src="textures/creatures/LOTQ.png">
+            <h3>Strong Lord of the Quarry <br> Сильный Лорд Кварии</h3>
+            <p>При призыве Лорда Кварии перебросьте один кубик существа, стоимостью 4 или меньше, 
+                находящийся в вашей стопке использованных или потраченных кубиков. <br>
+            * В дополнение к указанному выше бонусу, при призыве Лорда Кварии перебросьте все 
+            кубики существ со стоимостью 3 или меньше, находящиеся в вашей стопке использованных кубиков.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures LOTQ">
+            <img src="textures/creatures/LOTQ.png">
+            <h3>Mighty Lord of the Quarry <br> Могучий Лорд Кварии</h3>
+            <p>Если одно из ваших существ уничтожается в результате атаки противника, вы можете вместо этого 
+                уничтожить Лорда Кварии, чтобы предотвратить уничтожение существа.<br>
+            * Когда Лорд Кварии уничтожается, поместите его в свой активный запас</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+    
+ 
+ 
+    <!-- ====================
+         ОЗОРНОЙ БЕС
+    ==================== -->
+    <details class="creature">
+        <summary>Mischievous Imp <small>— Озорной Бес</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures MI">
+            <img src="textures/creatures/mischievous-imp.png">
+            <h3>Mischievous Imp <br> Озорной Бес</h3>
+            <p>Когда Озорной Бес уничтожается, вы можете взять один кубик из вашей зоны сброса.<br>
+            * У Озорного Беса нет дополнительных способностей. <br>
+            ** Когда Озорной Бес уничтожается или набирает очки Славы, 
+            вы можете взять один кубик из вашей зоны (в дополнение к предыдущему).</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures MI">
+            <img src="textures/creatures/mischievous-imp.png">
+            <h3>Strong Mischievous Imp <br> Сильный Озорной Бес</h3>
+            <p>Когда Озорной Бес призывается, вы можете взять один кубик из вашей Использованной или Потраченной стопки <br>
+            */** Озорной Бес обладает Иммунитетом</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures MI">
+            <img src="textures/creatures/mischievous-imp.png">
+            <h3>Mighty Mischievous Imp <br> Могучий Озорной Бес</h3>
+            <p>Когда Озорной Бес призывается, вы можете взять и бросить один кубик, 
+                а также захватить один дополнительный кубик Существа в этом ходу.<br>
+            * Получите +2 к Квиддити при призыве Озорного Беса.<br>
+            ** Получите +3 к Квиддити при призыве Озорного Беса.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+ 
+ 
+ 
+    <!-- ====================
+         ПЕРВОБЫТНАЯ СЛИЗЬ
+    ==================== -->
+    <details class="creature">
+        <summary>Primordial Ooze <small>— Первобытная слизь</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures DO">
+            <img src="textures/creatures/primodrial-ooze.png">
+            <h3>Primordial Ooze <br> Первобытная слизь</h3>
+            <p>? = сумме базовых кубиков сущности, в вашей зоне сброса или активном резерве. Если
+                базовых кубиков сущности нет, Слизь уничтожается.
+            </p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures DO">
+            <img src="textures/creatures/primodrial-ooze.png">
+            <h3>Strong Primordial Ooze <br> Сильная Первобытная слизь</h3>
+            <p>Первобытная слизь полностью копирует одно существо, находящееся в зоне готовности 
+                любого из ваших противников (на ваш выбор). Если в игре нет других существ, показатели 
+                Первобытной слизи составляют 0 атаки и 5 защиты. Вы можете менять копируемое существо 
+                один раз в течение хода каждого игрока.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures DO">
+            <img src="textures/creatures/primodrial-ooze.png">
+            <h3>Mighty Primordial Ooze <br> Могучая Первобытная слизь</h3>
+            <p>? = количество сущществ во всех зонах готовности.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ИСПОРЧЕННАЯ -->
+        <div class="card creatures DO corrupted">
+            <img src="textures/creatures/primodrial-ooze.png">
+            <h3>Corrupted Primordial Ooze <br> Испорченная Первобытная слизь</h3>
+            <p>? = Количество кубиков Испорченной квиддити  в Диких землях (максимум 5).<br>
+            Первобытная слизь приносит +1 очко славы за каждый кубик Испорченной квиддити, находящийся 
+            в вашей зоне сброса. Когда Первобытная слизь приносит очки, вы получаете 1 кубик 
+            Испорченной квиддити из Диких земель (после сброса).</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+ 
+ 
+ 
+    <!-- ====================
+         ДРАКОН РАЗРУШИТЕЛЬ
+    ==================== -->
+    <details class="creature">
+        <summary>Quake Dragon <small>— Дракон-разрушитель</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures DD">
+            <img src="textures/creatures/quake-dragon.png">
+            <h3>Quake Dragon <br> Дракон-разрушитель</h3>
+            <p>Уничтожьте все существа 1 уровня в зоне готовности противника, прежде чем он назначит
+                защитника <br>
+                */** У Дракона нет способностей
+            </p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures DD">
+            <img src="textures/creatures/quake-dragon.png">
+            <h3>Strong Quake Dragon <br> Сильный Дракон-разрушитель</h3>
+            <p>Существа 2 уровня или ниже не могут атаковать вас, пока Дракон находится в вашей зоне 
+                готовности (их показатели атаки не прибавляются к общему значению атаки). <br>
+            */** У Дракона нет способностей</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures DD">
+            <img src="textures/creatures/quake-dragon.png">
+            <h3>Mighty Quake Dragon <br> Могучий Дракон-разрушитель</h3>
+            <p>* Дракон получает +1 к защите. <br>
+            ** Дракон получает +2 к защите, а вы получаете +2 славы, когда 
+            Дракон участвует в подсчете славы.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ИСПОРЧЕННАЯ -->
+        <div class="card creatures DD corrupted">
+            <img src="textures/creatures/quake-dragon.png">
+            <h3>Corrupted Quake Dragon <br> Испорченный Дракон-разрушитель</h3>
+            <p>Каждый противник, у которого в результате вашей атаки было уничтожено одно или несколько 
+                существ, в конце вашей атаки получает 1 кубик Испорченной квиддити с Диких Полей </p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+ 
+ 
+ 
+    <!-- ====================
+         КУДЕСНИК
+    ==================== -->
+    <details class="creature">
+        <summary>Questing Wizard <small>— Кудесник</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures DOTP">
+            <img src="textures/creatures/questing-wizard.png">
+            <h3>Questing Wizard <br> Кудесник</h3>
+            <p>* Вы можете взять и бросить 1 кубик и перебросить Кудесника вместо получения сущности <br>
+               ** Кудесник получает +1 к защите и вы получаете +1 славы, когда Кудесник участвует в
+               подсчете славы
+            </p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures DOTP">
+            <img src="textures/creatures/questing-wizard.png">
+            <h3>Strong Questing Wizard <br> Сильный Кудесник</h3>
+            <p>Когда Кудесник участвует в подсчете Славы, вы можете взять любое количество кубиков 
+                заклинаний из вашего активного запааса или зоны готовности по 1 очку славы за каждый 
+                (даже если они не были прикреплены к Кудеснику).<br>
+            */** У Кудесника нет способностей</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures DOTP">
+            <img src="textures/creatures/questing-wizard.png">
+            <h3>Mighty Questing Wizard <br> Могучий Кудесник</h3>
+            <p>Когда Кудесник участвует в подсчете славы, на этом ходу стоимость захвата всех кубиков
+                трофеев уменьшается на 2, и вы можете захватить 1 дополнительный кубик.<br>
+            * Вы можете потратить Кудесника как быстрый эффект: взять и бросить 2 кубика из вашего мешочка,
+            (вместо получения сущности). <br>
+            ** У Кудесника нет способностей
+            </p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ИСПОРЧЕННЫЙ -->
+        <div class="card creatures DOTP corrupted">
+            <img src="textures/creatures/questing-wizard.png">
+            <h3>Corrupted Questing Wizard <br> Испорченный Кудесник</h3>
+            <p>* Выберите 1 противника: этот противник получает 1 кубик Испорченной сущности из Диких земель. <br>
+            ** При призыве Кудесника выберите 1 противника — он теряет 1 очко славы.</p> 
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+ 
+ 
+ 
+    <!-- ====================
+         ГОБЛИН
+    ==================== -->
+    <details class="creature">
+        <summary>Scavengign Goblin <small>— Гоблин-мусорщик</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures SG">
+            <img src="textures/creatures/goblin.png">
+            <h3>Scavengign Goblin <br> Гоблин-мусорщик</h3>
+            <p>* Получите +1 сущности при вызове Гоблин</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures SG">
+            <img src="textures/creatures/goblin.png">
+            <h3>Strong Scavengign Goblin <br> Сильный Гоблин-мусорщик</h3>
+            <p>* Гоблин получает +1 защиту за каждое иное существо в вашей зоне готовности</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures SG">
+            <img src="textures/creatures/goblin.png">
+            <h3>Mighty Scavengign Goblin <br> Могучий Гоблин-мусорщик</h3>
+            <p>Когда Гоблин уничтожен, возьмите 2 кубика и положите их в активный резерв</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ИСПОРЧЕННЫЙ -->
+        <div class="card creatures SG corrupted">
+            <img src="textures/creatures/goblin.png">
+            <h3>Corrupted Scavengign Goblin <br> Испорченный Гоблин-мусорщик</h3>
+            <p>* Гоблин получает +2 атаки против каждого игрока, у которого в Использованной стопке есть один или более кубиков Испорченной квиддити.</p> 
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+ 
+ 
+ 
+    <!-- ====================
+         ТРОЛЬ
+    ==================== -->
+    <details class="creature">
+        <summary>Troll Behemoth <small>— Троль Бегемот</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures TB">
+            <img src="textures/creatures/troll.png">
+            <h3>Troll Behemoth <br> Троль Бегемот</h3>
+            <p>Когда Тролль призывается, каждый из ваших противников, у которого в зоне готовности находится только одно существо, должен повернуть 
+                своих существ на выбранную им сторону 1 уровня, игнорируя любые способности «при призыве». <br>
+                * Каждый из ваших противников должен повернуть одно существо в своей зоне готовности на один уровень ниже, если это возможно, 
+                игнорируя любые способности «при призыве».</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures TB">
+            <img src="textures/creatures/troll.png">
+            <h3>Strong Troll Behemoth <br> Сильный Троль Бегемот</h3>
+            <p>
+                Когда Тролль призывается, уничтожьте всех существ во всех зонах готовности (включая ваши собственные), стоимость которых равна 8. 
+                Когда Тролль-Бегемот находится в вашей зоне готовности, вы не можете призывать существ со стоимостью 8. <br>
+                * Вы можете уничтожить одно существо 3 уровня.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures TB">
+            <img src="textures/creatures/troll.png">
+            <h3>Mighty Troll Behemoth <br> Могучий Троль Бегемот</h3>
+            <p> Когда Тролль призывается, каждый игрок (начиная с активного игрока и двигаясь по часовой стрелке) должен выбрать один кубик со стоимостью
+                 1 или больше из своей стопки использованных кубиков (если таковая имеется), затем захватить (бесплатно) один кубик с меньшей стоимостью 
+                 из Диких земель. <br>
+                * Каждый из ваших противников должен добавить кубики Базовой Сущности из своей Использованной стопки в свои мешки.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+
+    <!-- ====================
+         КУКЛА ВУДУ
+    ==================== -->
+    <details class="creature">
+        <summary>Voodoo Doll <small>— Кукла Вуду</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures VD">
+            <img src="textures/creatures/voodoo-doll.png">
+            <h3>Voodoo Doll <br> Кукла Вуду</h3>
+            <p>После вашей атаки уничтожьте всех существ, которые получили урон, но не были уничтожены в результате вашей атаки. <br>
+                * У Куклы Вуду нет способностей.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures VD">
+            <img src="textures/creatures/voodoo-doll.png">
+            <h3>Strong Voodoo Doll <br> Сильная Кукла Вуду</h3>
+            <p>Когда Кукла Вуду уничтожена, вы можете потратить один кубик Базовой Сущности, чтобы вернуть Куклу Вуду в вашу Зону Готовности (бесплатно).
+                 Кукле Вуду можно нанести урон только один раз за ход игрока.<br>
+                * Когда Кукла Вуду призвана, немедленно захватитеодного доступного Помощника из Диких земель и добавьте его в свою Зону Готовности 
+                (уровень 1, лицевой стороной вверх) бесплатно. Это не считается вашей покупкой в этом ходу.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures VD">
+            <img src="textures/creatures/voodoo-doll.png">
+            <h3>Mighty Voodoo Doll <br> Могучая Кукла Вуду</h3>
+            <p> Если Кукла Вуду уничтожена атакой противника, уменьшите оставшийся общий урон от ваших атак до 0. <br>
+                * Когда Кукла Вуду призвана, перебросьте все кубики Куклы Вуду из вашей Потраченной и Использованной стопки</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+
+    <!-- ====================
+         ВОИТЕЛЬ С ПРИЧАЛА
+    ==================== -->
+    <details class="creature">
+        <summary>Warrior of the Quay <small>— Воитель с причала</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures DD">
+            <img src="textures/creatures/WOTQ.png">
+            <h3>Warrior of the Quay <br> Воитель с причала</h3>
+            <p>Воитель получает +3 атаки, если у защищающегося игрока ровно 1 существо в зоне готовности</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures DD">
+            <img src="textures/creatures/WOTQ.png">
+            <h3>Strong Warrior of the Quay <br> Сильный Воитель с причала</h3>
+            <p>Все иные существа в вашей зоне готовности получают +1 атаку и +1 защиту, пока Воитель находится в вашей зоне готовности</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures DD">
+            <img src="textures/creatures/WOTQ.png">
+            <h3>Mighty Warrior of the Quay <br> Могучий Воитель с причала</h3>
+            <p>После вызова Воителя, все воины в других зонах готовности уничтожаются. Можно вызвать только одного Воителя в ход</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ИСПОРЧЕННЫЙ -->
+        <div class="card creatures DD corrupted">
+            <img src="textures/creatures/WOTQ.png">
+            <h3>Corrupted Warrior of the Quay <br> Испорченный Воитель с причала</h3>
+            <p>Когда Воитель участвует в подсчете славы, выберите 1 противника: этот противник получает 1 кубик Испорченной сущности из Диких земель</p> 
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+    
+
+
+    <!-- ====================
+         ВЕДЬМА
+    ==================== -->
+    <details class="creature">
+        <summary>Witching Hag <small>— Ведьма</small></summary>
+        <section class="cards">
+ 
+        <!-- БАЗОВЫЙ -->
+        <div class="card creatures WH">
+            <img src="textures/creatures/witch.png">
+            <h3>Witching Hag <br> Ведьма</h3>
+            <p>Вы получаете +1 сущность за каждое существо, которое вы уничтожили, пока Ведьма находится в вашей зоне готовности</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- СИЛЬНЫЙ -->
+        <div class="card creatures WH">
+            <img src="textures/creatures/witch.png">
+            <h3>Strong Witching Hag <br> Сильная Ведьма</h3>
+            <p>Когда Ведьма участвует в подсчете очков, вы можете переместить 1 другой кубик существа из зоны сброса в активный резерв</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- МОГУЧИЙ -->
+        <div class="card creatures WH">
+            <img src="textures/creatures/witch.png">
+            <h3>Mighty Witching Hag <br> Могучая Ведьма</h3>
+            <p>Пока Ведьма находится в вашей зоне готовности, все атакующие вас существа с атакой > 3, имеют атаку = 3</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ИСПОРЧЕННАЯ -->
+        <div class="card creatures WH corrupted">
+            <img src="textures/creatures/witch.png">
+            <h3>Corrupted Witching Hag <br> Испорченная Ведьма</h3>
+            <p>Если Ведьма уничтожена, противник, уничтоживший её, получает  кубик Испорченной сущности из Диких земель</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+
+    <header class="list-bar">
+        <h1>Spells list</h1>
+        <button id="hide-all-btn" type="button">Hide all</button>
+    </header>
+
+    <!-- ====================
+         ПОРЧА
+    ==================== -->
+    <details class="creature">
+        <summary>Corruption <small>— Порча</small></summary>
+        <section class="cards">
+ 
+        <!-- ЗАКЛИНАНИЕ -->
+        <div class="card creatures spell DO corrupted">
+            <img src="textures/spells/cor.png">
+            <h3>Corruption Spell <br> Порча Заклинание</h3>
+            <p>Используйте это заклинание, чтобы дать всем существам в вашей зоне готовности +1 к атаке до конца этого хода. Получайте +1 сущность 
+                за каждое существо, уничтоженное вами в этом ходу.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- КОЛДОВСТВО -->
+        <div class="card creatures spell DO corrupted">
+            <img src="textures/spells/cor.png">
+            <h3>Corruption Cantrip <br> Порча Колдовство</h3>
+            <p>Реакция: Если ваше существо было уничтожено в этом ходу, используйте это заклинание, чтобы дать 1 кубик из вашей стопки 
+                использованных предметов игроку, уничтожившему ваше существо, затем добавьте колдовство Порча в ваш активный пул</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ВОЛШЕБСТВО -->
+        <div class="card creatures spell DO corrupted">
+            <img src="textures/spells/cor.png">
+            <h3>Corruption Charm <br> Порча Волшебство</h3>
+            <p>Дополнение: Когда прикрепленное существо набирает очки, получайте +1 к славе за каждый кубик Испорченной сущности в стопках
+                 использованных предметов всех противников</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ЧАРЫ -->
+        <div class="card creatures spell DO corrupted">
+            <img src="textures/spells/cor.png">
+            <h3>Corruption Incatation <br> Порча Чары</h3>
+            <p>Используйте это заклинание, чтобы уничтожить всех существ (включая ваших), удалить ваше чары Порча из игры и получить 1 кубик 
+                Испорченной сущности из Дикой местности</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+    <!-- ====================
+         СМЕРТЬ
+    ==================== -->
+    <details class="creature">
+        <summary>Death <small>— Смерть</small></summary>
+        <section class="cards">
+ 
+        <!-- ЗАКЛИНАНИЕ -->
+        <div class="card creatures spell WH">
+            <img src="textures/spells/death.png">
+            <h3>Death Spell <br> Смерть Заклинание</h3>
+            <p>*/** Сотворите, чтобы уничтожить 1 существо с защитой 6 или ниже в зоне готовности каждого из ваших противников</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- КОЛДОВСТВО -->
+        <div class="card creatures spell WH">
+            <img src="textures/spells/death.png">
+            <h3>Death Cantrip <br> Смерть Колдовство</h3>
+            <p>* Сотворите, чтобы дать всем своим существам в вашей зоне готовности +2 к атаке до конца этого хода <br>
+            ** Сотворите, чтобы дать всем своим существам в вашей зоне готовности +3 к атаке до конца этого хода</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ВОЛШЕБСТВО -->
+        <div class="card creatures spell WH">
+            <img src="textures/spells/death.png">
+            <h3>Death Charm <br> Смерть Волшебство</h3>
+            <p>* Дополнение: Это существо получает +3 к атаке и защите <br>
+            ** Дополнение: Это существо получает +5 к атаке и защите</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ЧАРЫ -->
+        <div class="card creatures spell WH">
+            <img src="textures/spells/death.png">
+            <h3>Death Incatation <br> Смерть Чары</h3>
+            <p>
+                * Сотворите, чтобы уничтожить 1 существо уровня 2 или ниже <br>
+                ** Сотворите, чтобы уничтожить 1 существо уровня любого уровня
+            </p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+
+    <!-- ====================
+         РАЗБОР
+    ==================== -->
+    <details class="creature">
+        <summary>Discriminating <small>— Разбор</small></summary>
+        <section class="cards">
+ 
+        <!-- ЗАКЛИНАНИЕ -->
+        <div class="card creatures spell DS">
+            <img src="textures/spells/dis.png">
+            <h3>Discriminating Spell <br> Разбор Заклинание</h3>
+            <p>При разыгрывании этого заклинания каждый раз, когда вы призываете существо до конца текущего хода, вы сразу берете один кубик и бросаете его</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- КОЛДОВСТВО -->
+        <div class="card creatures spell DS">
+            <img src="textures/spells/dis.png">
+            <h3>Discriminating Cantrip <br> Разбор Колдовство</h3>
+            <p>Сотворите, чтобы повернуть все кубики существ в вашем активном запасе на уровень 1 (по вашему выбору) и призвать их (бесплатно)</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ВОЛШЕБСТВО -->
+        <div class="card creatures spell DS">
+            <img src="textures/spells/dis.png">
+            <h3>Discriminating Charm <br> Разбор Волшебство</h3>
+            <p>
+                Быстрое: переместите любое количество кубиков из вашего активного запаса в стопку использованных кубиков, затем возьмите такое 
+                же количество кубиков плюс еще один и бросьте их</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ЧАРЫ -->
+        <div class="card creatures spell DS">
+            <img src="textures/spells/dis.png">
+            <h3>Discriminating Incatation <br> Разбор Чары</h3>
+            <p>Разыграйте это заклинание, чтобы бесплатно захватить один кубик заклинания из Диких земель. Это заклинание можно разыграть только 
+                в том случае, если вы захватываете кубик существа.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+
+    <!-- ====================
+         РОСТ
+    ==================== -->
+    <details class="creature">
+        <summary>Growth <small>— Рост</small></summary>
+        <section class="cards">
+ 
+        <!-- ЗАКЛИНАНИЕ -->
+        <div class="card creatures spell SG">
+            <img src="textures/spells/tree.png">
+            <h3>Growth Spell <br> Рост Заклинание</h3>
+            <p>Быстрое: Получите 2 сущности. Возьмите и бросьте 1 кубик</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- КОЛДОВСТВО -->
+        <div class="card creatures spell SG">
+            <img src="textures/spells/tree.png">
+            <h3>Growth Cantrip <br> Рост Колдовство</h3>
+            <p>Быстрое: Получите 2 сущности. Вы можете перебросить любые другие 2 кубика</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ВОЛШЕБСТВО -->
+        <div class="card creatures spell SG">
+            <img src="textures/spells/tree.png">
+            <h3>Growth Charm <br> Рост Волшебство</h3>
+            <p>Сотворите, чтобы получить 3 сущности</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ЧАРЫ -->
+        <div class="card creatures spell SG">
+            <img src="textures/spells/tree.png">
+            <h3>Growth Incatation <br> Рост Чары</h3>
+            <p>Быстрое: Получите 2 сущности. Вы можете захватить 1 дополнительный кубик трофеев на этом ходу</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+
+    <!-- ====================
+         ЖИЗНЬ
+    ==================== -->
+    <details class="creature">
+        <summary>Life <small>— Жизнь</small></summary>
+        <section class="cards">
+ 
+        <!-- ЗАКЛИНАНИЕ -->
+        <div class="card creatures spell Life">
+            <img src="textures/spells/life.png">
+            <h3>Life Spell <br> Жизнь Заклинание</h3>
+            <p>Реакция: Сотворите, чтобы дать всем существам в вашей зоне готовности +4 к защите до конца этого хода</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- КОЛДОВСТВО -->
+        <div class="card creatures spell Life">
+            <img src="textures/spells/life.png">
+            <h3>Life Cantrip <br> Жизнь Колдовство</h3>
+            <p>Дополнение: Это существо получает +4 к защите </p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ВОЛШЕБСТВО -->
+        <div class="card creatures spell Life">
+            <img src="textures/spells/life.png">
+            <h3>Life Charm <br> Жизнь Волшебство</h3>
+            <p>Реакция: После сотворения любое ваше существо, которое будет уничтоженно до конца этого хода, переходит в ваш активный резерв вместо зоны сброса</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ЧАРЫ -->
+        <div class="card creatures spell Life">
+            <img src="textures/spells/life.png">
+            <h3>Life Incatation <br> Жизнь Чары</h3>
+            <p>Реакция: Сотворите, чтобы уменьшить атаку одного существа против всех игроков до конца этого хода до 0</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+    <!-- ====================
+         ЖЕРТВОПРИНОШЕНИЕ
+    ==================== -->
+    <details class="creature">
+        <summary>Oblation <small>— Жертвоприношение</small></summary>
+        <section class="cards">
+ 
+        <!-- ЗАКЛИНАНИЕ -->
+        <div class="card creatures spell LOTQ">
+            <img src="textures/spells/oblation.png">
+            <h3>Oblation Spell <br> Жертвоприношение Заклинание</h3>
+            <p>Сотворите, чтобы убрать один кубик из Использованной и Потраченной стопки, затем возьмите и бросьте один кубик. Это заклинание можно 
+                применить только до начала фазы атаки в ваш ход.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- КОЛДОВСТВО -->
+        <div class="card creatures spell LOTQ">
+            <img src="textures/spells/oblation.png">
+            <h3>Oblation Cantrip <br> Жертвоприношение Колдовство</h3>
+            <p>Дополнение: когда это существо участвует в подсчете славы, вы получаете удвоенное количество очков славы за каждое из ваших существ со 
+                стоимостью 3 или меньше, которые тоже принесли очки в этом ходу</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ВОЛШЕБСТВО -->
+        <div class="card creatures spell LOTQ">
+            <img src="textures/spells/oblation.png">
+            <h3>Oblation Charm <br> Жертвоприношение Волшебство</h3>
+            <p>Сотворите, чтобы убрать один кубик существа из стопки сброса и получить очки славы, равные удвоенному значению славы этого существа</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ЧАРЫ -->
+        <div class="card creatures spell LOTQ">
+            <img src="textures/spells/oblation.png">
+            <h3>Oblation Incatation <br> Жертвоприношение Чары</h3>
+            <p>Дополнение: когда это существо участвует в подсчете славы, уберите из игры кубик с наибольшей стоимостью из стопки использованных кубиков
+                 каждого игрока (если таких кубиков несколько, вы выбираете, какой убрать)</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+
+    <!-- ====================
+         ФОРМИРОВАНИЕ
+    ==================== -->
+    <details class="creature">
+        <summary>Shaping <small>— Формирование</small></summary>
+        <section class="cards">
+ 
+        <!-- ЗАКЛИНАНИЕ -->
+        <div class="card creatures spell Form">
+            <img src="textures/spells/form.png">
+            <h3>Shaping Spell <br> Формирование Заклинание</h3>
+            <p>Сотворите, чтобы убрать один кубик из Использованной и Потраченной стопки, затем возьмите и бросьте один кубик. Это заклинание можно 
+                применить только до начала фазы атаки в ваш ход.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- КОЛДОВСТВО -->
+        <div class="card creatures spell Form">
+            <img src="textures/spells/form.png">
+            <h3>Shaping Cantrip <br> Формирование Колдовство</h3>
+            <p>Дополнение: когда это существо участвует в подсчете славы, вы получаете удвоенное количество очков славы за каждое из ваших существ со 
+                стоимостью 3 или меньше, которые тоже принесли очки в этом ходу</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ВОЛШЕБСТВО -->
+        <div class="card creatures spell Form">
+            <img src="textures/spells/form.png">
+            <h3>Shaping Charm <br> Формирование Волшебство</h3>
+            <p>Сотворите, чтобы убрать один кубик существа из стопки сброса и получить очки славы, равные удвоенному значению славы этого существа</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ЧАРЫ -->
+        <div class="card creatures spell Form">
+            <img src="textures/spells/form.png">
+            <h3>Shaping Incatation <br> Формирование Чары</h3>
+            <p>Дополнение: когда это существо участвует в подсчете славы, уберите из игры кубик с наибольшей стоимостью из стопки использованных кубиков
+                 каждого игрока (если таких кубиков несколько, вы выбираете, какой убрать)</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+
+
+
+    <!-- ====================
+         ПОБЕДА
+    ==================== -->
+    <details class="creature">
+        <summary>Victory <small>— Победа</small></summary>
+        <section class="cards">
+ 
+        <!-- ЗАКЛИНАНИЕ -->
+        <div class="card creatures spell Vic">
+            <img src="textures/spells/victory.png">
+            <h3>Victory Spell <br> Победа Заклинание</h3>
+            <p>Сотворите, чтобы получить 1 славу за каждого противника, существо которого было уничтожено в результате одной из ваших атак на этом
+                хлду (максимум 1 за каждого атакованного игрока). Можно сотворить только после вашей фазы атаки
+            </p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- КОЛДОВСТВО -->
+        <div class="card creatures spell Vic">
+            <img src="textures/spells/victory.png">
+            <h3>Victory Cantrip <br> Победа Колдовство</h3>
+            <p>Дополнение: Это существо получает +2 славы, когда участвует в подсчете.</p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ВОЛШЕБСТВО -->
+        <div class="card creatures spell Vic">
+            <img src="textures/spells/victory.png">
+            <h3>Victory Charm <br> Победа Волшебство</h3>
+            <p>Сотворите, чтобы получить 1 славу за каждое существо, которое участвовало в подсчете славы на этом ходу. Можно сотворить только если
+                в подсчете на этом ходу участвовало 2 или более существ
+            </p>
+            <button>Add in game</button>
+        </div>
+ 
+        <!-- ЧАРЫ -->
+        <div class="card creatures spell Vic">
+            <img src="textures/spells/victory.png">
+            <h3>Victory Incatation <br> Победа Чары</h3>
+            <p>Сотворите, чтобы получить 3 славы</p>
+            <button>Add in game</button>
+        </div>
+ 
+        </section>
+    </details>
+ 
+</main>
+ 
+<button id="to-top" type="button" aria-label="Наверх">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20V5"/>
+        <path d="M5 12l7-7 7 7"/>
+    </svg>
+</button>
+ 
+<script>
+    const inGameBox   = document.getElementById('in-game-cards');
+    const inGameEmpty = document.getElementById('in-game-empty');
+ 
+    function updateEmptyNote() {
+        inGameEmpty.style.display = inGameBox.children.length ? 'none' : 'block';
+    }
+ 
+    // Оригиналы карточек (до клонирования) получают уникальный id
+    const originals = Array.from(document.querySelectorAll('details.creature .card'));
+    originals.forEach((card, i) => { card.dataset.id = i; });
+ 
+    // Автоподбор текста: уменьшаем шрифт названия и описания (в cqw — масштабируется вместе с карточкой),
+    // пока всё не поместится. Остальные элементы карточки не трогаем.
+    function fitCard(card) {
+        const details = card.closest('details');
+        if (details && !details.open) return;
+ 
+        const title = card.querySelector('h3');
+        const text  = card.querySelector('p');
+ 
+        let t = 8;
+        title.style.fontSize = t + 'cqw';
+        while (title.scrollWidth > title.clientWidth && t > 4) {
+            t -= 0.2;
+            title.style.fontSize = t + 'cqw';
+        }
+ 
+        let s = 5.5;
+        text.style.fontSize = s + 'cqw';
+        while (text.scrollHeight > text.clientHeight + 1 && s > 2.5) {
+            s -= 0.1;
+            text.style.fontSize = s + 'cqw';
+        }
+    }
+ 
+    function fitAll(root) {
+        document.fonts.ready.then(() => {
+            root.querySelectorAll('.card').forEach(fitCard);
+        });
+    }
+ 
+    // Подгоняем при раскрытии существа (в закрытом виде размеры нулевые)
+    document.querySelectorAll('details.creature').forEach((d) => {
+        d.addEventListener('toggle', () => { if (d.open) fitAll(d); });
+    });
+ 
+    // Сохранение состава In game в браузере (ключ карточки = её название, поэтому порядок карточек в файле не важен)
+    const STORAGE_KEY = 'quarriors-in-game';
+ 
+    function cardKey(card) {
+        return card.querySelector('h3').textContent.replace(/\s+/g, ' ').trim();
+    }
+ 
+    const byKey = new Map(originals.map((c) => [cardKey(c), c]));
+ 
+    function saveState() {
+        try {
+            const keys = Array.from(inGameBox.children).map(cardKey);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
+        } catch (e) { /* localStorage недоступен — просто не сохраняем */ }
+    }
+ 
+    function restoreState() {
+        let saved = [];
+        try {
+            saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch (e) { /* пусто */ }
+ 
+        saved.forEach((key) => {
+            const original = byKey.get(key);
+            if (original) setInGame(original, true);
+        });
+    }
+ 
+    function setInGame(original, state) {
+        const id = original.dataset.id;
+        const existing = inGameBox.querySelector('.card[data-id="' + id + '"]');
+ 
+        if (state) {
+            if (!existing) {
+                const clone = original.cloneNode(true);
+                clone.querySelector('button').textContent = 'Remove';
+                inGameBox.appendChild(clone);
+                fitCard(clone);
+            }
+            original.querySelector('button').textContent = 'Remove';
+            original.classList.add('in-game');
+        } else {
+            if (existing) existing.remove();
+            original.querySelector('button').textContent = 'Add in game';
+            original.classList.remove('in-game');
+        }
+        updateEmptyNote();
+        saveState();
+    }
+ 
+    // Один обработчик на все кнопки карточек (оригиналы и клоны)
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.card button');
+        if (!btn) return;
+ 
+        const card = btn.closest('.card');
+        const original = originals[card.dataset.id];
+ 
+        // Если карточка уже в игре (кнопка на оригинале или на клоне) — убираем, иначе добавляем
+        setInGame(original, !original.classList.contains('in-game'));
+    });
+ 
+    // Сброс всех существ
+    document.getElementById('reset-btn').addEventListener('click', () => {
+        originals.forEach((original) => setInGame(original, false));
+        inGameBox.innerHTML = '';
+        updateEmptyNote();
+    });
+ 
+    updateEmptyNote();
+ 
+    // Восстанавливаем In game после перезагрузки (после загрузки шрифтов, чтобы текст подогнался верно)
+    document.fonts.ready.then(restoreState);
+    // Hide all: сворачиваем все разделы
+    document.getElementById('hide-all-btn').addEventListener('click', () => {
+        document.querySelectorAll('details.creature').forEach((d) => { d.open = false; });
+    });
+ 
+    // Кнопка «наверх»
+    const toTop = document.getElementById('to-top');
+    window.addEventListener('scroll', () => {
+        toTop.classList.toggle('visible', window.scrollY > 300);
+    });
+    toTop.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+</script>
+</body>
+</html>
