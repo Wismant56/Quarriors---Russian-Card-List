@@ -1,0 +1,277 @@
+/*====================
+ФОНТ
+====================*/
+
+@font-face {
+    font-family: 'quarriors_1';
+    src: url(../textures/fonts/Bangers-Regular.ttf) format('truetype');
+}
+
+@font-face {
+    font-family: 'quarriors_2';
+    src: url(../textures/fonts/Neucha-Regular.ttf) format('truetype');
+}
+
+
+/*====================
+БАЗОВЫЕ ПАРАМЕТРЫ
+====================*/
+
+html, body {
+    background-color: #f1e2c8;
+    font-family: 'quarriors_1', 'quarriors_2', sans-serif;
+    text-align: left;
+}
+
+body {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+img {
+    width: 75%;
+    height: auto;
+}
+
+div {
+    border: 2vw #eec08c solid;
+    cursor: pointer;
+}
+
+/*====================
+ПАРАМЕТРЫ КАРТ
+====================*/
+
+.card {
+
+    /* ПЕРЕМЕННЫЕ */
+    --text-size: 5.5cqw;
+    --bw: min(1vw, 6px);
+    --r: 3vw;
+    --r-inner: calc(var(--r) - var(--bw));
+
+    /* Цвет внутренних рамок */
+    --line: #2a64c8;
+
+
+    /* РАЗМЕР И ФОРМА */
+    width: 50%;
+    aspect-ratio: 2 / 3;
+    box-sizing: border-box;
+    container-type: inline-size;
+    overflow: clip;
+
+
+    /* РАСКЛАДКА */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    margin: 0;
+
+
+    /* ВНЕШНЯЯ РАМКА И ФОН */
+    border: var(--bw) solid transparent;
+    border-radius: var(--r);
+
+    background:
+        linear-gradient(#fff, #f5f5f5) padding-box,
+        linear-gradient(to bottom, #42424e, #6f6f7a, #1f1f22) border-box;
+
+
+    /*====================
+    КАРТИНКА
+    ====================*/
+
+    img {
+        width: 100%;
+        height: auto;
+        display: block;
+        box-sizing: border-box;
+        flex-shrink: 0;
+
+        border-style: solid;
+        border-width: 1.1cqw;
+        border-color: var(--line);
+
+        border-radius: var(--r-inner) var(--r-inner) 0 0;
+    }
+
+
+    /*====================
+    НАЗВАНИЕ
+    ====================*/
+
+    h3 {
+        flex-shrink: 0;
+        margin: 0;
+        padding: 0.5cqw 0;
+
+        background-color: black;
+        color: whitesmoke;
+
+        border-style: solid;
+        border-width: 1cqw;
+        border-color: var(--line);
+        border-top-width: 0;
+
+        letter-spacing: 0.037em;
+        text-align: center;
+        font-size: 8cqw;
+        line-height: 1.05;
+    }
+
+
+    /*====================
+    ОПИСАНИЕ
+    ====================*/
+
+    p {
+        flex: 1;
+        min-height: 0;
+        margin: 1cqw 2cqw;
+        padding: 0;
+
+        font-size: var(--text-size);
+        line-height: 1.1;
+        text-align: left;
+    }
+
+
+    /*====================
+    КНОПКА
+    ====================*/
+
+    button {
+        flex-shrink: 0;
+        width: 100%;
+        height: 11cqw;
+
+        background-color: black;
+        color: whitesmoke;
+
+        font-family: 'quarriors_1', 'quarriors_2', sans-serif;
+        font-size: 6.5cqw;
+
+        border-style: solid;
+        border-width: 1.5cqw;
+        border-color: var(--line);
+
+        border-radius: 0 0 var(--r-inner) var(--r-inner);
+    }
+}
+
+
+/*====================
+ЦВЕТА КАРТОЧЕК
+====================*/
+
+/* DEATHDEALER — КРАСНЫЙ */
+.card.DD {
+    --line: #8A0426;
+}
+
+/* DEFENDER OF THE PALE — СИНИЙ */
+.card.DOTP {
+    --line: #296ACB;
+}
+
+/* DEMONIC OVERLORD — ЗЕЛЕНЫЙ */
+.card.DO {
+    --line: #A3C351;
+}
+
+/* АДЕПТ — ЗОЛОТОЙ */
+.card.DOTHQ {
+    --line: #99801D;
+}
+
+/* ПРИЗРАК — БЕЛЫЙ */
+.card.GS {
+    --line: whitesmoke;
+}
+
+/* ЛОРД КВАРИИ — 2 СИНИЙ */
+.card.LOTQ {
+    --line: #270E9F;
+}
+
+/* БЕС — 2 КРАСНЫЙ */
+.card.MI {
+    --line: #C20F29;
+}
+
+/* ГОБЛИН — 2 ЗЕЛЕНЫЙ */
+.card.SG {
+    --line: #105926;
+}
+
+/* ТРОЛЬ — ЖЕЛТЫЙ */
+.card.TB {
+    --line: #f1ed00;
+}
+
+/* ВУДУ — КОРИЧНЕВЫЙ */
+.card.VD {
+    --line: #66422e;
+}
+
+/* ВЕДЬМА — ФИОЛЕТОВЫЙ */
+.card.WH {
+    --line: #8600bb;
+}
+
+/* РАЗБОР — ФИОЛЕТОВЫЙ */
+.card.DS {
+    --line: #aa985e;
+}
+
+/* ЖИЗНЬ — ГОЛУБОЙ */
+.card.Life {
+    --line: #7ee1ff;
+}
+
+/* ФОРМ. — РОЗОВЫЙ */
+.card.Form {
+    --line: #ff006a;
+}
+
+/* ПОБЕДА — ОРАНЖЕВЫЙ */
+.card.Vic {
+    --line: #ff7b00;
+}
+
+/* ИСПОРЧЕННЫЕ — ЗЕЛЁНАЯ ВНЕШНЯЯ РАМКА */
+.card.corrupted {
+    background:
+        linear-gradient(#fff, #f5f5f5) padding-box,
+        linear-gradient(to bottom, #434d43, #26a11b, #1f221f) border-box;
+}
+
+/* ИСПОРЧЕННЫЕ — ЗЕЛЁНАЯ ВНЕШНЯЯ РАМКА */
+.card.spell {
+    background:
+        linear-gradient(#fff, #f5f5f5) padding-box,
+        linear-gradient(to bottom, #e6e6e6, #8d8d8d, #c7c7c7) border-box;
+}
+.card.spell.corrupted {
+    background:
+        linear-gradient(#fff, #f5f5f5) padding-box,
+        linear-gradient(to bottom, #e6e6e6, #26a11b, #c7c7c7) border-box;
+}
+
+
+/*====================
+АДАПТАЦИЯ
+====================*/
+
+@media (min-width: 900px) {
+
+    .card {
+        width: 33.333%;
+    }
+
+}
